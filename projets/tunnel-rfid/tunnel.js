@@ -91,6 +91,45 @@ export async function demarrer(v) {
     const centre = new THREE.Box3().setFromObject(noeud).getCenter(new THREE.Vector3());
     noeud.traverse((m) => { if (m.isMesh) preparer(m, RIGIDES.has(nom), centre); });
   }
+  // ------------------------------------------------------------------------------------------------
+  // Cellule de détection : LED, vitre et boîtier s'allument en rouge quand le colis coupe le faisceau
+  // ------------------------------------------------------------------------------------------------
+  const CELLULE = { bord: 0.997, lentille: 0.037, x: 0.37, z: 0.935 };   // repères Blender (bord d'entrée du convoyeur)
+  const rougeCellule = new THREE.Color(1, 0.05, 0.02);
+  const allumables = [];   // { mat, max }
+  const noeudCellule = parNom.get('cellule');
+  noeudCellule?.traverse((m) => {
+    if (!m.isMesh) return;
+    const mat = [].concat(m.material)[0];
+    if (mat?.name === 'led rouge' || mat?.name === 'vitre') {
+      const c = mat.clone(); c.emissive = rougeCellule.clone(); c.emissiveIntensity = 0;
+      if (mat.name === 'led rouge') c.color.set('#1e0201');
+      m.material = c; allumables.push({ mat: c, max: mat.name === 'led rouge' ? 6 : 2.5 });
+    } else if (mat?.name === 'Material.001' && m.geometry.index) {
+      // boîtier du capteur : triangles dont le y Blender (repos) est dans [-0.9975, -0.9155]
+      const o = deformables.find((q) => q.mesh === m); if (!o) return;
+      const w = o.monde, idx = m.geometry.index.array, autres = [], boitier = [];
+      const dedans = (i) => { const yb = -w[i * 3 + 2]; return yb >= -0.9975 && yb <= -0.9155; };
+      for (let t = 0; t < idx.length; t += 3) (dedans(idx[t]) && dedans(idx[t + 1]) && dedans(idx[t + 2]) ? boitier : autres).push(idx[t], idx[t + 1], idx[t + 2]);
+      if (!boitier.length) return;
+      m.geometry.setIndex([...autres, ...boitier]);
+      m.geometry.clearGroups(); m.geometry.addGroup(0, autres.length, 0); m.geometry.addGroup(autres.length, boitier.length, 1);
+      const c = mat.clone(); c.emissive = rougeCellule.clone(); c.emissiveIntensity = 0;
+      m.material = [mat, c]; allumables.push({ mat: c, max: 0.9 });
+    }
+  });
+  const lumiereCellule = new THREE.PointLight(0xff1a0d, 0, 0.45, 2);
+  scene.add(lumiereCellule);
+  const cellule = { niveau: 0, cible: 0 };
+  function majCellule(dt) {
+    cellule.niveau += (cellule.cible - cellule.niveau) * Math.min(1, dt * 18);
+    for (const a of allumables) a.mat.emissiveIntensity = a.max * cellule.niveau;
+    lumiereCellule.intensity = (T.cellule?.lumiere ?? 0.25) * cellule.niveau;
+    lumiereCellule.visible = cellule.niveau > 0.01;
+  }
+  const yFaisceau = (d) => -(CELLULE.bord + d.dY / 2 + d.e) + CELLULE.lentille;   // y Blender de la lentille
+  function poserLumiereCellule(d) { lumiereCellule.position.set(CELLULE.x + d.dX / 2, CELLULE.z, -yFaisceau(d)); }
+
   function appliquerZones(d) {
     for (const o of deformables) {
       const attr = o.mesh.geometry.attributes.position, a = attr.array, w = o.monde;
@@ -600,13 +639,25 @@ export async function demarrer(v) {
   // ------------------------------------------------------------------------------------------------
   const echelleVues = { k: 1, dy: 0 };
   let tailleRef = null;
-  v.transformerVue?.((r) => {   // config.vues reste intacte (l'éditeur l'enregistre telle quelle)
+  const decalSuivi = new THREE.Vector3(), decalRef = new THREE.Vector3();
+  v.transformerVue?.((r0, id) => {   // config.vues reste intacte (l'éditeur l'enregistre telle quelle)
+    const vue = typeof id === 'string' ? config.vues?.[id] : id;
+    let r = r0;
+    const c = vue?.suivi && centreRigide(vue.suivi);
+    if (c && tailleRef) {   // la vue suit la pièce (ex. cellule au bord du convoyeur), relativement au contenant de départ
+      decalage(c, dims, decalSuivi).sub(decalage(c, tailleRef.dims, decalRef));
+      r = { position: r0.position.clone().add(decalSuivi), cible: r0.cible.clone().add(decalSuivi) };
+    }
     const cible = r.cible.clone(); cible.y += echelleVues.dy;
     return { position: r.position.clone().sub(r.cible).multiplyScalar(echelleVues.k).add(cible), cible };
   }, (r) => {                   // inverse : une vue cadrée sur un tunnel agrandi est ramenée à la taille de départ
     const cible = r.cible.clone(); cible.y -= echelleVues.dy;
     return { position: r.position.clone().sub(r.cible).divideScalar(echelleVues.k).add(cible), cible };
   });
+  function centreRigide(nom) {
+    const n = parNom.get(nom);
+    return deformables.find((q) => q.rigide && n && (q.mesh === n || q.mesh.parent === n))?.centre ?? null;
+  }
   const ancresBase = new Map([...v.pastilles].map(([id, x]) => [id, x.point.clone()]));
   // ancre.objet : la pastille suit le décalage d'un bloc de cet objet (pièce rigide)
   const centresObjets = new Map();
@@ -617,7 +668,7 @@ export async function demarrer(v) {
   }
   function recaler(d, bb) {
     const taille = bb.getSize(new THREE.Vector3());
-    tailleRef ??= { taille: taille.clone(), dZ: d.dZ };   // les vues du JSON sont cadrées sur le contenant de départ
+    tailleRef ??= { taille: taille.clone(), dZ: d.dZ, dims: { ...d } };   // les vues du JSON sont cadrées sur le contenant de départ
     const ref = tailleRef.taille;
     const k = Math.max(taille.x / ref.x, taille.y / ref.y, taille.z / ref.z, 1);
     echelleVues.k = k; echelleVues.dy = (d.dZ - tailleRef.dZ) / 2;
@@ -637,13 +688,16 @@ export async function demarrer(v) {
   // ------------------------------------------------------------------------------------------------
   let dims = dimensionsTunnel(contenant);
   if (!T.doublerAntennes) dims.nAnt = 1;
+  const depose = { hauteur: 0.30, duree: 0.67, pause: 0.42, ...(T.depose ?? {}) };   // dépose du colis (m, s)
   const lecture = { active: false, t: 0, fin: 0, y0: 0, y1: 0, lus: 0, phase: 'attente', tEmission: 0, termine: false };
   function bornesLecture() {
     const d = dims, L = contenant.L;
-    lecture.y0 = -(RIDEAU.y + d.dY / 2) - L / 2 - 0.03;
+    lecture.y0 = -(CELLULE.bord + d.dY / 2 + d.e) + L / 2;   // arrière du colis à fleur du bord d'entrée du convoyeur
     lecture.y1 = 0.979 + d.dY / 2 + d.e - L / 2 - 0.02;
     lecture.yc = RIDEAU.y + d.dY / 2;
-    lecture.fin = (lecture.y1 + 0.8 * vitesse - lecture.y0) / vitesse + 1.4;
+    lecture.depart = depose.duree + depose.pause;   // le colis est d'abord déposé, puis le convoyeur démarre
+    lecture.fin = lecture.depart + (lecture.y1 + 0.8 * vitesse - lecture.y0) / vitesse + 1.4;
+    lecture.yFaisceau = yFaisceau(d);
   }
   function assembler() {
     dims = dimensionsTunnel(contenant);
@@ -658,15 +712,16 @@ export async function demarrer(v) {
     carton.scale.set(contenant.W / CARTON0.W, contenant.H / CARTON0.H, contenant.L / CARTON0.L);
     poserHabillage();
     bornesLecture();
+    poserLumiereCellule(dims);
     arreterLecture(true);
     const bb = construireCotes();
     recaler(dims, bb);
     stage.computeBounds();
     majResume();
   }
-  function poserCarton(yv) {
+  function poserCarton(yv, dz = 0) {
     const y = Math.min(yv, lecture.y1);
-    carton.position.set(0, Z_ROULEAU + contenant.H / 2, -y);
+    carton.position.set(0, Z_ROULEAU + contenant.H / 2 + dz, -y);
     habillage.position.copy(carton.position);
     const debutFondu = lecture.yc + contenant.L / 2 + 0.05;
     opaciteCarton(1 - clamp((yv - debutFondu) / Math.max(0.01, lecture.y1 + 0.8 * vitesse - debutFondu), 0, 1));
@@ -784,8 +839,11 @@ export async function demarrer(v) {
     if (lecture.limiteeApresVol && !(v.volEnCours?.() ?? false)) { lecture.limiteeApresVol = false; if (lecture.active) limiterCamera(true); }
     if (lecture.active) {
       lecture.t += dt;
-      const yv = lecture.y0 + vitesse * lecture.t;
-      const y = poserCarton(yv);
+      const yv = lecture.y0 + vitesse * Math.max(0, lecture.t - lecture.depart);
+      const s = clamp(lecture.t / Math.max(0.01, depose.duree), 0, 1);
+      const y = poserCarton(yv, depose.hauteur * (1 - s * s * (3 - 2 * s)));
+      // cellule : allumée dès que le colis est posé, tant qu'il coupe le faisceau (+0,5 s)
+      cellule.cible = lecture.t >= depose.duree && yv - contenant.L / 2 < lecture.yFaisceau + vitesse * 0.5 ? 1 : 0;
       // lecture des étiquettes : le carton traverse le champ des antennes
       const avant = y + contenant.L / 2;
       const p = clamp((avant - (ANTENNE.yb - 0.30)) / (contenant.L + 0.60), 0, 1);
@@ -807,7 +865,8 @@ export async function demarrer(v) {
       if (lus >= TOTAL_ARTICLES) lecture.termine = true;
       majEcran(lecture.termine ? 'termine' : p > 0 ? 'lecture' : 'attente', lus);
       if (lecture.t >= lecture.fin) arreterLecture(false);
-    }
+    } else cellule.cible = v.etat.point === 'declenchement' ? 1 : 0;   // démonstration sur le point d'intérêt
+    majCellule(dt);
     majOndes(dt);
     // cotes
     const on = !!v.etat.cotes;
