@@ -154,24 +154,6 @@
       "vue": "entree",
       "etat": "tous",
       "numero": 5
-    },
-    {
-      "id": "declenchement",
-      "court": "Déclenchement",
-      "titre": "Déclenchement automatique",
-      "texte": "Une cellule photoélectrique placée au bord d'entrée détecte le colis dès qu'il est posé sur le convoyeur : son témoin passe au rouge, le convoyeur démarre et la lecture se lance. L'opérateur n'a qu'à déposer le colis, sans bouton ni scan manuel.",
-      "ancre": {
-        "point": [
-          0.4,
-          0.97,
-          0.956
-        ],
-        "objet": "cellule"
-      },
-      "effets": [],
-      "vue": "cellule",
-      "etat": "tous",
-      "numero": 6
     }
   ],
   "vues": {
@@ -275,7 +257,7 @@
       "position": [
         1.2,
         1.5,
-        2.0
+        2
       ],
       "cible": [
         0.33,
@@ -347,12 +329,12 @@
   "varianteActive": "amb-mxitxbab",
   "rendu": {
     "toneMapping": "AgX",
-    "exposition": 1,
-    "saturation": 1.24,
-    "contraste": 1.18,
-    "luminosite": 1.12,
-    "nettete": 0.15,
-    "grain": 0.005,
+    "exposition": 0.69,
+    "saturation": 1.12,
+    "contraste": 1.11,
+    "luminosite": 1,
+    "nettete": 0.09,
+    "grain": 0,
     "vigne": {
       "opacite": 1
     },
@@ -397,13 +379,13 @@
     "mesuresDeploye": {},
     "niveaux": {},
     "hdri": {
-      "nom": "quarry",
-      "intensite": 0.69,
-      "rotation": 23,
-      "fond": "hdri",
+      "nom": "studio",
+      "intensite": 0.5,
+      "rotation": 0,
+      "fond": "ciel",
       "flou": 1
     },
-    "couleurFond": "#daf7d4",
+    "couleurFond": "#f4f2ec",
     "lumieres": [
       {
         "id": "soleil",
