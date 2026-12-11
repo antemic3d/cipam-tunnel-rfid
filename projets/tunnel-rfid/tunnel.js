@@ -271,10 +271,13 @@ export async function demarrer(v) {
   const matsCarton = [];
   // Aplat de couleur au lieu de la texture kraft : une texture s'étirerait avec l'échelle du carton.
   const couleurCarton = new THREE.Color(T.couleurCarton ?? '#af875b');
+  const estHabillage = (m) => /etiquette|scotch/i.test(m.name) || /etiquette|scotch/i.test(m.parent?.name ?? '');
   carton.traverse((m) => {
     if (!m.isMesh) return;
+    const aplat = !estHabillage(m);   // étiquettes et scotch gardent leur image
     m.material = [].concat(m.material).map((x) => {
       const c = x.clone(); c.transparent = false; c.depthWrite = true; c.alphaTest = 0; c.opacity = 1; c.side = THREE.DoubleSide;
+      if (!aplat) { matsCarton.push(c); return c; }
       c.map = null; c.normalMap = null; c.bumpMap = null; c.roughnessMap = null; c.metalnessMap = null; c.aoMap = null;
       c.color = couleurCarton.clone(); c.roughness = 0.85; c.metalness = 0; c.needsUpdate = true;
       matsCarton.push(c); return c;
