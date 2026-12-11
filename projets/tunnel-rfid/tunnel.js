@@ -68,6 +68,23 @@ export async function demarrer(v) {
     // pièce rigide : décalée d'un bloc d'après le centre de l'objet entier (comme dans Blender), pas de chaque primitive
     deformables.push({ mesh, monde, rigide, centre: centreObjet ?? bb.getCenter(new THREE.Vector3()), inv: inv.copy(mesh.matrixWorld).invert().clone() });
   }
+  // Texture de l'intérieur des panneaux (relief + rugosité) : répétition multipliée par tunnel.echelleTextureInterieur.
+  // L'ancrage reste celui de l'export Blender (offset v = 1 − échelle).
+  {
+    const k = T.echelleTextureInterieur ?? 2, vus = new Set();
+    if (k !== 1) scene.traverse((m) => {
+      if (!m.isMesh) return;
+      for (const mat of [].concat(m.material)) {
+        if (mat?.name !== 'intérieur tunnel') continue;
+        for (const cle of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) {
+          const t = mat[cle]; if (!t || vus.has(t)) continue; vus.add(t);
+          const ry = t.repeat.y;
+          t.offset.y -= (k - 1) * ry; t.repeat.multiplyScalar(k);
+          t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true;
+        }
+      }
+    });
+  }
   const nomsTunnel = [...parNom.keys()].filter((n) => !n.startsWith('Carton') && n !== 'Rouleaux tunnel' && n !== 'antennes');
   for (const nom of nomsTunnel) {
     const noeud = parNom.get(nom);

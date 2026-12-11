@@ -27,6 +27,7 @@
     },
     "colis": "LT-2026-0412",
     "couleurCarton": "#af875b",
+    "echelleTextureInterieur": 2,
     "ondes": {
       "intervalleEmission": 0.75,
       "reponseToutesLes": 4
@@ -266,7 +267,7 @@
     "client": "projets/tunnel-rfid/tunnel-rfid.json",
     "edition": "projets/tunnel-rfid-edition-923714/tunnel-rfid.json"
   },
-  "version": "16",
+  "version": "17",
   "champsPoints": [
     {
       "cle": "opacitePanneaux",
