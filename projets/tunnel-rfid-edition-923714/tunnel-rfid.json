@@ -9,7 +9,8 @@
     "logo": "../tunnel-rfid/logo.svg",
     "nom": "Tunnel de lecture RFID",
     "sousTitre": "Lecture UHF automatique de chaque colis, sur mesure",
-    "titrePage": "CIPAM · Tunnel de lecture RFID — Visionneuse 3D"
+    "titrePage": "CIPAM · Tunnel de lecture RFID — Visionneuse 3D",
+    "tailleLogo": 70
   },
   "reglagesAutorises": true,
   "tunnel": {
@@ -314,7 +315,7 @@
       ]
     }
   ],
-  "varianteActive": null,
+  "varianteActive": "amb-mxitxbab",
   "rendu": {
     "toneMapping": "AgX",
     "exposition": 1,
@@ -402,5 +403,99 @@
         "ombre": false
       }
     ]
-  }
+  },
+  "variantes": [
+    {
+      "id": "amb-mxitxbab",
+      "nom": "Studio",
+      "rendu": {
+        "toneMapping": "AgX",
+        "exposition": 1,
+        "saturation": 1,
+        "contraste": 1,
+        "luminosite": 1,
+        "nettete": 0,
+        "grain": 0,
+        "vigne": {
+          "opacite": 1
+        },
+        "points": {
+          "fond": "#ffffff",
+          "texte": "#000000",
+          "bordure": null,
+          "police": "Geist",
+          "taille": 13
+        },
+        "mesures": {
+          "epaisseur": 0.006,
+          "ecartementX": 0,
+          "ecartementY": 0,
+          "ecartementZ": 0,
+          "opaciteVigne": 0.12,
+          "couleur": "#1d1d1b",
+          "etiquetteFond": "#1d1d1b",
+          "etiquetteTexte": "#ffffff",
+          "etiquetteBordure": "#1d1d1b",
+          "etiquettePolice": "Geist",
+          "longueurX": 0,
+          "longueurY": 0,
+          "longueurZ": 0,
+          "largeurX": 0,
+          "largeurY": 0,
+          "largeurZ": 0,
+          "hauteurX": 0,
+          "hauteurY": 0,
+          "hauteurZ": 0,
+          "longueurEtiquetteX": 0,
+          "longueurEtiquetteY": 0,
+          "longueurEtiquetteZ": 0,
+          "largeurEtiquetteX": 0,
+          "largeurEtiquetteY": 0,
+          "largeurEtiquetteZ": 0,
+          "hauteurEtiquetteX": 0,
+          "hauteurEtiquetteY": 0,
+          "hauteurEtiquetteZ": 0,
+          "etiquetteTaille": 12.5
+        },
+        "mesuresDeploye": {},
+        "niveaux": {},
+        "hdri": {
+          "nom": "studio",
+          "intensite": 0.57,
+          "rotation": 0,
+          "fond": "ciel",
+          "flou": 1
+        },
+        "couleurFond": "#f4f2ec",
+        "lumieres": [
+          {
+            "id": "soleil",
+            "nom": "Soleil",
+            "type": "soleil",
+            "couleur": "#ffffff",
+            "intensite": 7.65,
+            "position": [
+              1.562,
+              2.445,
+              -0.024
+            ],
+            "ombre": true
+          },
+          {
+            "id": "soleil-mxhzg5ly",
+            "nom": "Soleil 2",
+            "type": "soleil",
+            "couleur": "#ffffff",
+            "intensite": 1,
+            "position": [
+              -1.094,
+              2.097,
+              0.061
+            ],
+            "ombre": false
+          }
+        ]
+      }
+    }
+  ]
 }
